@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <title>Click Duel 🚀</title>
+    <link rel="stylesheet" href="/css/styles.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.6.1/sockjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+</head>
+<body>
+<h1>Duelão do CRMzão 🌱🚀</h1>
+
+<input type="text" id="playerId" placeholder="Digite seu nome" autocomplete="off" />
+<br /><br />
+
+<img id="clickButton" src="/images/button.png" alt="Clique Rápido" style="cursor:pointer; user-select:none;" />
+<br /><br />
+
+<button id="resetButton">Resetar Partida</button>
+
+<div id="status"></div>
+
+<audio id="winSound" src="/sounds/win.mp3" preload="auto"></audio>
+
+<script>
+    let stompClient = null;
+
+    function connect() {
+        const socket = new SockJS('/click');
+        stompClient = Stomp.over(socket);
+        stompClient.connect({}, function () {
+            // Vencedor - toca som e mostra texto
+            stompClient.subscribe('/topic/winner', function (message) {
+                const status = document.getElementById('status');
+                status.innerText = message.body;
+                status.classList.add('winner');
+                setTimeout(() => status.classList.remove('winner'), 3000);
+
+                const winSound = document.getElementById('winSound');
+                winSound.currentTime = 0;
+                winSound.play();
+            });
+
+            // Reset - só mostra texto, sem som
+            stompClient.subscribe('/topic/reset', function (message) {
+                const status = document.getElementById('status');
+                status.innerText = message.body;
+                status.classList.remove('winner');
+            });
+        });
+    }
+
+    function sendClick() {
+        const player = document.getElementById('playerId').value.trim();
+        if (player !== '') {
+            stompClient.send("/app/click", {}, player);
+        } else {
+            alert('Digite seu nome antes de clicar!');
+        }
+    }
+
+    function reset() {
+        stompClient.send("/app/reset", {}, {});
+    }
+
+    document.getElementById('clickButton').addEventListener('click', sendClick);
+    document.getElementById('resetButton').addEventListener('click', reset);
+
+    connect();
+</script>
+</body>
+</html>
